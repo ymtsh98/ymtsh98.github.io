@@ -10,6 +10,7 @@
   const poster = media?.querySelector(".dontPokeMePoster");
   const loadingStatus = media?.querySelector(".puiViewerStatus");
   if (!canvas) return;
+  const tile = media.closest(".tile") ?? media;
   const dataUrl = new URL("../images/2026/dont-poke-me-data.js?v=7d5a6537", document.currentScript.src).href;
 
   // --- the temari-camera firmware's screen (viewer/temari.js) ---
@@ -2256,7 +2257,7 @@
     const active = isVisible && isActive();
     const swinging = isVisible && (active || !hanging.settled);
     if (swinging) hanging.update(seconds);
-    if (active) {
+    if (active || pointerEvents.length > 0) {
       clock += seconds * 1000;
       const ms = Math.floor(clock);
       for (const [kind, point] of pointerEvents.splice(0)) panel.pointer(kind, point, ms);
@@ -2338,27 +2339,31 @@
     y: Math.min(panel.height - 1, Math.max(0, Math.floor(uv[1] * panel.height)))
   });
 
-  function setHovered(hovered) {
-    if (isHovered === hovered) return;
-    isHovered = hovered;
-    if (hovered) {
+  function updateInteraction(wasActive, restoreGrid = false) {
+    if (!wasActive && isActive()) {
       window.galleryEffects?.activate?.("dontPokeMe");
+      window.siteBackgroundEffects?.fadeOutEffect?.();
       load();
+    } else if (wasActive && !isActive() && restoreGrid) {
+      window.siteBackgroundEffects?.restoreGridFromTransparent?.();
     }
     updateLoadingStatus();
     requestRender();
   }
 
-  function setTouchActive(active) {
+  function setHovered(hovered, target) {
+    if (isHovered === hovered) return;
+    const wasActive = isActive();
+    isHovered = hovered;
+    updateInteraction(wasActive, !target?.closest?.(".gallery > .tile"));
+  }
+
+  function setTouchActive(active, restoreGrid) {
     if (isTouchActive === active) return;
+    const wasActive = isActive();
     isTouchActive = active;
     media.classList.toggle("isTouchActive", active && ready);
-    if (active) {
-      window.galleryEffects?.activate?.("dontPokeMe");
-      load();
-    }
-    updateLoadingStatus();
-    requestRender();
+    updateInteraction(wasActive, restoreGrid);
   }
 
   function updateCursor(event) {
@@ -2367,33 +2372,44 @@
     media.style.cursor = !hit ? "" : hit.kind === "touch" ? "pointer" : "grab";
   }
 
-  document.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "touch" && event.isPrimary && !media.contains(event.target)) setTouchActive(false);
+  function finishPointerInteraction() {
+    if (mode?.kind === "touch") pointerEvents.push(["up", mode.point]);
+    else if (mode?.kind === "grab") hanging.endGrab();
+    mode = undefined;
+    media.style.cursor = "";
+  }
+
+  document.addEventListener("gallery:effectactivate", (event) => {
+    if (event.detail?.effect !== "dontPokeMe") setTouchActive(false);
   });
-  media.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "touch") setHovered(true);
+  document.addEventListener("click", (event) => {
+    if (!event.target?.closest?.(".image, a")) setTouchActive(false, true);
   });
-  media.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "touch") setHovered(false);
+  tile.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") setHovered(true, event.target);
+  });
+  tile.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") setHovered(false, event.relatedTarget);
     if (!mode) media.style.cursor = "";
   });
 
   media.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "touch") {
-      if (!event.isPrimary || mode) return;
       if (!isTouchActive || !ready) {
-        touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        if (event.isPrimary && !mode) {
+          touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }
         return;
       }
-    }
-    if (event.pointerType === "touch" && ready && isTouchActive) {
+      if (touches.size === 2 || (touches.size === 0 && (!event.isPrimary || mode))) return;
       touches.set(event.pointerId, [event.clientX, event.clientY]);
-      if (touches.size === 2) {     // a second finger: pinch to move in and out, whatever the first was doing
-        if (mode?.kind === "touch") pointerEvents.push(["up", mode.point]);
-        else if (mode?.kind === "grab") hanging.endGrab();
+      if (touches.size === 2) {
+        event.preventDefault();
+        finishPointerInteraction();
         const [a, b] = [...touches.values()];
         mode = { kind: "pinch", span: Math.hypot(a[0] - b[0], a[1] - b[1]) };
         media.setPointerCapture(event.pointerId);
+        requestRender();
         return;
       }
     }
@@ -2422,9 +2438,10 @@
       if (Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) > 8) touchStart = undefined;
       return;
     }
-    if (touches.has(event.pointerId)) touches.set(event.pointerId, [event.clientX, event.clientY]);
+    const isTrackedTouch = touches.has(event.pointerId);
+    if (isTrackedTouch) touches.set(event.pointerId, [event.clientX, event.clientY]);
     if (mode?.kind === "pinch") {
-      if (touches.size < 2) return;
+      if (!isTrackedTouch) return;
       const [a, b] = [...touches.values()];
       const span = Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (span > 0 && mode.span > 0) moveCloser(mode.span / span);
@@ -2463,17 +2480,17 @@
         touchStart = undefined;
         if (type === "pointerup" && distance <= 8) setTouchActive(true);
       }
-      touches.delete(event.pointerId);
+      const wasTracked = touches.delete(event.pointerId);
       if (mode?.kind === "pinch") {
-        if (touches.size < 2) mode = undefined;
+        if (wasTracked) mode = undefined;
         return;
       }
       if (!mode || mode.id !== event.pointerId) return;
-      if (mode.kind === "touch") pointerEvents.push(["up", mode.point]);
-      else if (mode.kind === "grab") hanging.endGrab();
-      mode = undefined;
-      media.style.cursor = "";
-      requestRender();
+      const wasActive = isActive();
+      const target = type === "pointerup" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+      if (type === "pointerup" && event.pointerType !== "touch") isHovered = tile.contains(target);
+      finishPointerInteraction();
+      updateInteraction(wasActive, !target?.closest?.(".gallery > .tile"));
     });
   }
 
