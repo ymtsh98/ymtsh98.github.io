@@ -1,0 +1,26 @@
+.dontPokeMe {
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.dontPokeMe.isTouchActive {
+  touch-action: none;
+}
+
+.dontPokeMePoster {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dontPokeMeView {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dontPokeMeView[hidden] {
+  display: none;
+}

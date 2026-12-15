@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/stroke1.css?v=20260803-effect-transition-4">
   <link rel="stylesheet" href="css/fervidum.css?v=20261113-webm-9">
   <link rel="stylesheet" href="css/pui.css?v=20261026-1">
+  <link rel="stylesheet" href="css/dont-poke-me.css?v=7d5a6537">
   <script src="js/grid.js" defer></script>
   <script src="js/hand-drawn-frames.js?v=20260803-ballpoint-frames-4" defer></script>
   <script src="js/gallery-layout.js?v=20261113-video-2" defer></script>
@@ -21,6 +22,7 @@
   <script src="js/pui.js?v=20261121-9" defer></script>
   <script src="images/2026/sabotage-first-frame.js?v=20261111-1" defer></script>
   <script src="js/sabotage.js?v=20261121-6" defer></script>
+  <script src="js/dont-poke-me.js?v=7d5a6537" defer></script>
 </head>
 <body>
   <canvas class="handDrawnFrames" aria-hidden="true"></canvas>
@@ -35,6 +37,14 @@
       </div>
     </nav>
     <main class="gallery">
+      <article class="tile dontPokeMeTile">
+        <div class="image dontPokeMe">
+          <img class="dontPokeMePoster" src="images/2026/dont-poke-me.webp" width="720" height="1280" alt="Don't poke me">
+          <canvas class="dontPokeMeView" hidden></canvas>
+          <span class="puiViewerStatus" role="status" hidden>Loading Media ...</span>
+        </div>
+        <p class="photoNote">Don't poke me</p>
+      </article>
       <article class="tile sabotageTile">
         <div class="image sabotage">
           <canvas class="sabotageView" role="img" aria-label="sabotage" hidden></canvas>
@@ -77,6 +87,12 @@
       </article>
     </main>
     <main class="gallery blogGallery">
+      <nav class="blogLinks" aria-label="ブログリンク">
+        <a href="https://ymtsh.hatenablog.com/entry/2026/12/09/005627" target="_blank" rel="noreferrer">MayaやBlenderをAIに使わせるのにMCPとかいらない、という話</a>
+      </nav>
+      <nav class="blogLinks" aria-label="ブログリンク">
+        <a href="https://ymtsh.hatenablog.com/entry/2026/11/19/121422" target="_blank" rel="noreferrer">Warp-level MMA | Tensor Coreと仲良くなるためのメモ その１</a>
+      </nav>
       <nav class="blogLinks" aria-label="ブログリンク">
         <a href="blogs/2026/fast_poly_roots/index.html">三次方程式の実根を求めるには、解析解よりもニュートン法＋Bisection Searchの方が速い...のか？</a>
       </nav>
