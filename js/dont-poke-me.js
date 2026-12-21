@@ -11,7 +11,7 @@
   const loadingStatus = media?.querySelector(".puiViewerStatus");
   if (!canvas) return;
   const tile = media.closest(".tile") ?? media;
-  const dataUrl = new URL("../images/2026/dont-poke-me-data.js?v=20261220-5", document.currentScript.src).href;
+  const dataUrl = new URL("../images/2026/dont-poke-me-data.js?v=20261220-6", document.currentScript.src).href;
 
   // --- the temari-camera firmware's screen (viewer/temari.js) ---
   // The temari-camera firmware's screen, in JavaScript: the same MPEG-1 decoder (pl_mpeg with the yellow_board in-place
